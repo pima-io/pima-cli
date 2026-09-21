@@ -125,6 +125,18 @@ Downloads use new local files without overwriting. Contact CSVs use private,
 expiring links. See `pima skill recipes` for missing-email handling, exact size
 selection, snapshot timestamps, and the MCP export tools.
 
+## Distribution-center-only alterations
+
+Configure a company's **Default Distribution Center** and a style's
+**Alterations at distribution center only** setting through generic resource
+updates. The fields are `companies.default_distribution_center_id` and
+`product_lines.dc_only_alterations`; business Style means ProductLine and covers
+all its colorways and sizes. Run `pima skill recipes` for the complete workflow,
+including manifest refresh, permissions, exact ID mapping, and bulk verification.
+New alteration work uses the configured DC while retaining the customer's
+pickup/shipping destination. Existing work and garment transport require
+separate operational handling.
+
 ## Discoverability
 
 The server self-describes its full resource surface at

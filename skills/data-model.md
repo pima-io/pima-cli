@@ -3,7 +3,7 @@ name: data-model
 description: The item-master hierarchy and the critical model-name vs UI-label mapping
 when_to_use: Before querying products/skus or interpreting any "Style"/"Class" field
 scopes: [products:read]
-related: [calendar, inventory, order-routing]
+related: [calendar, inventory, order-routing, recipes]
 ---
 
 # PIMA data model — read this before touching products
@@ -40,6 +40,21 @@ Category → Style(=Class) → ProductLine(=Style) → Product(=colorway) → Sk
   `'u'` (unisex).
 - SKU names are validated strictly: uppercase alphanumeric + dots only
   (`/\A[A-Z0-9.]+\Z/`).
+
+## Distribution-center-only alterations
+
+`ProductLine.dc_only_alterations` is the style-level boolean labeled
+**Alterations at distribution center only**. It covers all Products and SKUs
+under that ProductLine. New alterations use the company's
+`default_distribution_center_id` (a Location ID), independently of the Default
+eCommerce Location and the customer's pickup/shipping destination. The company
+setting is labeled **Default Distribution Center**.
+
+Resolve source product codes or SKUs through their actual ProductLine
+associations before changing this flag; shared names or code prefixes are not
+stable identifiers. See `pima skill recipes` for configuration, scopes, bulk
+workflow, and read-back checks. Updating these settings does not migrate
+existing alterations or arrange garment transport.
 
 ## Units and inventory status
 

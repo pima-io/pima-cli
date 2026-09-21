@@ -3,13 +3,64 @@ name: recipes
 description: End-to-end command sequences for common multi-step tasks
 when_to_use: When you want a worked example chaining several commands
 scopes: []
-related: [getting-started, question-catalog, metabase, order-routing, inventory, online-inventory]
+related: [getting-started, question-catalog, metabase, order-routing, inventory, online-inventory, data-model]
 ---
 
 # Recipes
 
 Copy-pasteable sequences. All read commands accept `--json` for piping to `jq`.
 For natural-language prompt ideas, read `pima skill question-catalog`.
+
+## Configure distribution-center-only alterations
+
+The business **Style** is `ProductLine`. Its `dc_only_alterations` flag applies
+to every colorway and size under that style. New alterations for flagged styles
+are assigned to `Company.default_distribution_center_id`, configured as
+**Default Distribution Center** in Company Settings. This is separate from the
+Default eCommerce Location. The destination must be an active location in the
+same company that is not POS-enabled, an outlet, or a return-to-vendor location.
+Missing or invalid configuration prevents creating these alterations.
+
+Read access requires `admin:read` for companies/locations and `products:read`
+for styles/products; updates require `admin:write` and `products:write`
+respectively, plus the user's normal PIMA permissions. Refresh the manifest
+after the server feature is deployed, then inspect the current records:
+
+```sh
+pima resource describe companies --refresh
+pima resource describe product_lines --refresh
+pima resource show companies <company-id> --json
+pima resource show locations <location-id> --json
+pima resource show product_lines <product-line-id> --json
+pima resource list product_lines --filter dc_only_alterations=true --json
+```
+
+For an imported list, resolve each exact product code or SKU to its Product and
+ProductLine association. Do not infer style IDs from names or shared code
+prefixes. Deduplicate the ProductLine IDs and review all sibling colorways and
+sizes that inherit the flag. Preserve each previous value and the company's
+previous DC ID for rollback. Configure the destination before enabling styles:
+
+```sh
+pima resource update companies <company-id> --data '{"default_distribution_center_id":<location-id>}' --dry-run
+pima resource update companies <company-id> --data '{"default_distribution_center_id":<location-id>}' --yes
+pima resource update product_lines <product-line-id> --data '{"dc_only_alterations":true}' --dry-run
+pima resource update product_lines <product-line-id> --data '{"dc_only_alterations":true}' --yes
+pima resource show companies <company-id> --json
+pima resource show product_lines <product-line-id> --json
+```
+
+Replace every placeholder, including numeric IDs inside JSON, before running.
+`--dry-run` prints the proposed request; it does not ask the server to validate
+values or preview affected products. For authorized bulk changes, iterate only
+the reviewed, deduplicated IDs, record each result, stop on failure, and verify
+the saved values. There is no dedicated bulk-import command. Use `false` to
+remove a style restriction, or restore the recorded previous value on rollback.
+
+The setting assigns alteration work while preserving the customer's shipping
+or pickup destination. Changing it does not move existing alterations. Garment
+transport still uses the existing operational handoff; these updates create no
+inventory transfers or shipping labels.
 
 ## Export contacts for customers awaiting selected products
 
