@@ -41,14 +41,15 @@ Category → Style(=Class) → ProductLine(=Style) → Product(=colorway) → Sk
 - SKU names are validated strictly: uppercase alphanumeric + dots only
   (`/\A[A-Z0-9.]+\Z/`).
 
-## Distribution-center-only alterations
+## Distribution center alteration eligibility
 
-`ProductLine.dc_only_alterations` is the style-level boolean labeled
-**Alterations at distribution center only**. It covers all Products and SKUs
-under that ProductLine. New alterations use the company's
-`default_distribution_center_id` (a Location ID), independently of the Default
-eCommerce Location and the customer's pickup/shipping destination. The company
-setting is labeled **Default Distribution Center**.
+`ProductLine.dc_alterations_allowed` is the style-level boolean labeled
+**Eligible for distribution center alterations**. It covers all Products and SKUs
+under that ProductLine. Only approved styles may have alteration work assigned
+to `Company.default_distribution_center_id` (a Location ID). Stores may alter
+any style; eligibility never forces DC assignment or prevents normal inventory
+allocation to a store. The company setting is labeled **Default Distribution
+Center** and is independent of the Default eCommerce Location.
 
 Resolve source product codes or SKUs through their actual ProductLine
 associations before changing this flag; shared names or code prefixes are not

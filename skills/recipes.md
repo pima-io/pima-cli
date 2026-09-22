@@ -11,15 +11,15 @@ related: [getting-started, question-catalog, metabase, order-routing, inventory,
 Copy-pasteable sequences. All read commands accept `--json` for piping to `jq`.
 For natural-language prompt ideas, read `pima skill question-catalog`.
 
-## Configure distribution-center-only alterations
+## Configure distribution center alteration eligibility
 
-The business **Style** is `ProductLine`. Its `dc_only_alterations` flag applies
-to every colorway and size under that style. New alterations for flagged styles
-are assigned to `Company.default_distribution_center_id`, configured as
-**Default Distribution Center** in Company Settings. This is separate from the
-Default eCommerce Location. The destination must be an active location in the
-same company that is not POS-enabled, an outlet, or a return-to-vendor location.
-Missing or invalid configuration prevents creating these alterations.
+The business **Style** is `ProductLine`. Its `dc_alterations_allowed` flag applies
+to every colorway and size under that style. It permits alteration work at
+`Company.default_distribution_center_id`, configured as **Default Distribution
+Center** in Company Settings, separately from the Default eCommerce Location.
+The destination must be an active location in the same company that is not
+POS-enabled, an outlet, or a return-to-vendor location. Stores can alter any
+style and do not need a configured DC. The flag does not force DC assignment.
 
 Read access requires `admin:read` for companies/locations and `products:read`
 for styles/products; updates require `admin:write` and `products:write`
@@ -32,7 +32,7 @@ pima resource describe product_lines --refresh
 pima resource show companies <company-id> --json
 pima resource show locations <location-id> --json
 pima resource show product_lines <product-line-id> --json
-pima resource list product_lines --filter dc_only_alterations=true --json
+pima resource list product_lines --filter dc_alterations_allowed=true --json
 ```
 
 For an imported list, resolve each exact product code or SKU to its Product and
@@ -44,8 +44,8 @@ previous DC ID for rollback. Configure the destination before enabling styles:
 ```sh
 pima resource update companies <company-id> --data '{"default_distribution_center_id":<location-id>}' --dry-run
 pima resource update companies <company-id> --data '{"default_distribution_center_id":<location-id>}' --yes
-pima resource update product_lines <product-line-id> --data '{"dc_only_alterations":true}' --dry-run
-pima resource update product_lines <product-line-id> --data '{"dc_only_alterations":true}' --yes
+pima resource update product_lines <product-line-id> --data '{"dc_alterations_allowed":true}' --dry-run
+pima resource update product_lines <product-line-id> --data '{"dc_alterations_allowed":true}' --yes
 pima resource show companies <company-id> --json
 pima resource show product_lines <product-line-id> --json
 ```
@@ -55,12 +55,16 @@ Replace every placeholder, including numeric IDs inside JSON, before running.
 values or preview affected products. For authorized bulk changes, iterate only
 the reviewed, deduplicated IDs, record each result, stop on failure, and verify
 the saved values. There is no dedicated bulk-import command. Use `false` to
-remove a style restriction, or restore the recorded previous value on rollback.
+revoke DC eligibility (store alterations remain available), or restore the
+recorded previous value on rollback.
 
-The setting assigns alteration work while preserving the customer's shipping
-or pickup destination. Changing it does not move existing alterations. Garment
-transport still uses the existing operational handoff; these updates create no
-inventory transfers or shipping labels.
+Creation and reassignment to the DC reject unapproved styles with an
+"Outside of DW scope. Work with a local tailor." message (using the configured
+DC short name). Inventory allocation remains available, including DC-to-store
+OOS rerouting; it must not assign unapproved alteration work to the DC. Selecting
+the DC for approved work preserves customer pickup/shipping. Changing the flag
+does not move existing alterations. Garment transport uses the existing handoff;
+these updates create no inventory transfers or shipping labels.
 
 ## Export contacts for customers awaiting selected products
 

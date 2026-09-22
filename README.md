@@ -125,17 +125,18 @@ Downloads use new local files without overwriting. Contact CSVs use private,
 expiring links. See `pima skill recipes` for missing-email handling, exact size
 selection, snapshot timestamps, and the MCP export tools.
 
-## Distribution-center-only alterations
+## Distribution center alteration eligibility
 
 Configure a company's **Default Distribution Center** and a style's
-**Alterations at distribution center only** setting through generic resource
+**Eligible for distribution center alterations** setting through generic resource
 updates. The fields are `companies.default_distribution_center_id` and
-`product_lines.dc_only_alterations`; business Style means ProductLine and covers
+`product_lines.dc_alterations_allowed`; business Style means ProductLine and covers
 all its colorways and sizes. Run `pima skill recipes` for the complete workflow,
 including manifest refresh, permissions, exact ID mapping, and bulk verification.
-New alteration work uses the configured DC while retaining the customer's
-pickup/shipping destination. Existing work and garment transport require
-separate operational handling.
+The flag permits alteration work at the configured DC; it does not assign work
+there. Stores can alter any style. Unapproved DC requests are rejected, while
+normal inventory allocation (including DC-to-store OOS rerouting) remains
+available. Existing work and garment transport use the normal workflow.
 
 ## Discoverability
 
