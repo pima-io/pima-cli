@@ -8,7 +8,28 @@ It is a thin client over PIMA's existing JSON API. It implements **no** business
 logic — it calls the same endpoints the PIMA web app uses, sending
 `X-Pima-View: lean` so responses are domain-shaped, not UI-shaped.
 
-## Install
+## Connect Claude or Codex with hosted MCP
+
+Hosted Pima MCP is the recommended setup for Claude and Codex. It uses browser
+OAuth and requires no Node, npm, Pima CLI installation, or shell profile edits.
+
+1. Open **Connect Claude or Codex** in your Pima account menu for setup
+   instructions and the **Copy prompt** button.
+2. Add `https://pima.io/mcp` in your client. In **Claude / Cowork**, add a
+   custom connector and choose OAuth with automatic registration. Your
+   workspace owner may need to add the connector first. In **Codex**, add
+   an HTTP MCP server named **Pima** in MCP settings.
+3. Complete Pima sign-in in your browser and approve the company and access
+   you want to share. Start with read-only access.
+4. Paste the prompt from Pima into your conversation. It asks the agent to
+   verify your account and granted access with `pima_connection`, then read
+   the getting-started skill and discover available tools.
+
+The hosted connection uses its own OAuth sign-in. Existing CLI device-flow
+tokens continue to work with the CLI. For terminal commands and scripts, use
+the CLI setup below.
+
+## Install the CLI
 
 ```
 npm i -g @pima-io/cli      # or: npx @pima-io/cli
@@ -33,7 +54,7 @@ pima skill getting-started
 shows a one-time code, opens your browser to approve it, and polls the server
 until you finish. No callback server. The token lives in your OS keychain.
 
-### Headless / agents
+### Headless CLI and scripts
 
 ```
 PIMA_TOKEN=… pima orders list --json | jq
@@ -183,9 +204,9 @@ actually do. The cache is keyed per token, so a re-login with different scopes
 gets a fresh manifest automatically.
 
 `resource describe` is the static manifest contract; `resource fields` is the
-live create form. Over MCP this is `pima_resources` / `pima_describe` plus the
-`manifest://resources` resource. Add `--refresh` to any of these to bypass the
-cache.
+live create form. MCP clients can discover resources with `pima_resources`,
+`pima_describe`, and `manifest://resources`. Add `--refresh` to the CLI commands
+to bypass the CLI's manifest cache.
 
 Newer manifest versions include agent-facing docs for each resource/model/action:
 business terms, when to use the resource, capabilities such as history/comments
@@ -307,11 +328,15 @@ FY2025"` is supported for agent-friendly phrasing.
 
 - "Who sold the most tshirts today, broken down by LocationGroup, and are those stores low on those tshirts?"
 
-## MCP server (conversational agents)
+## Advanced: local MCP server over stdio
 
-`pima mcp` runs an MCP server over stdio so Claude/Codex can drive PIMA in chat,
-reusing your token's scopes. **Read-only by default**; `--write` exposes write
-tools (still bounded by the token).
+Use the [hosted MCP setup](#connect-claude-or-codex-with-hosted-mcp) for new
+Claude and Codex connections. Existing local integrations can continue to use
+`pima mcp` over stdio with a CLI token. The local server starts in read-only
+mode. Adding `--write` exposes write tools within the token's scopes.
+
+The tools and client configuration below describe the local server. Use tool
+discovery in your hosted connection to see what it supports.
 
 Tools: `pima_question_catalog`, `pima_calendar_resolve`, `pima_resources`, `pima_describe`, `pima_list`,
 `pima_show`, `pima_fields`, `pima_search`, `pima_routing`, `pima_sales_summary`,
