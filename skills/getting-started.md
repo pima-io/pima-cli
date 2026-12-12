@@ -106,7 +106,7 @@ domain-shaped data plus `can_*` permission flags.
 
 | Code | Meaning |
 |---|---|
-| 0 | success |
+| 0 | Command finished. Dry runs and unconfirmed writes can also exit 0. Read back the affected record to verify a write. |
 | 1 | generic error |
 | 3 | not authenticated / scope denied |
 | 4 | not found |
