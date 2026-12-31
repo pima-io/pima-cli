@@ -216,10 +216,14 @@ action preconditions/side effects/dry-run guidance.
 ## Metabase CLI enrollment
 
 Users can act through the official Metabase `mb` CLI without manually copying
-API keys. First authenticate to PIMA with a token holding only `reports:read`.
-Then run:
+API keys. Enrollment creates a key, so PIMA requires `reports:write` and the
+reports permission. Existing profiles need no new key when Access expires.
+With Cloudflare Access enabled, install Cloudflare’s `cloudflared` and use your
+organization's Google sign-in. Run the Access login in a terminal and keep
+its output private. For initial enrollment run
 
 ```
+cloudflared access login https://metabase.pima.io >/dev/null
 pima metabase login
 ```
 
@@ -232,17 +236,30 @@ installs `@metabase/cli` globally with npm and retries. After that, agents can
 use:
 
 ```
-mb card list --profile pima-production
-mb card query <id> --profile pima-production --export-format csv > results.csv
+pima metabase exec -- card list --profile pima-production
+pima metabase exec -- card query <id> --profile pima-production --export-format csv > results.csv
 ```
+
+`pima metabase exec --` forwards arguments and stdin to the official Node
+`mb` CLI. It checks Access and injects the user's short-lived token only for
+the production Metabase HTTPS origin. Keep other hosts on their own profiles
+with plain `mb`. Never paste a token into a prompt or MCP config.
+
+`pima_metabase_connection` checks enrollment for the current membership
+with `reports:read`. To opt into saved-question reads with your own local
+profile, start `pima mcp --metabase-profile pima-production`. This adds
+`pima_metabase_question` (question ID and optional row limit, maximum 100).
+Use only a profile belonging to the same person and organization. The local
+profile controls Metabase permissions. Hosted PIMA MCP cannot read local
+profiles. Both tools require the corresponding PIMA server update.
 
 For ad-hoc aggregation questions that do not have a first-class PIMA command,
 agents should inspect `pima questions` and the live API manifest first, resolve
-entity ids through PIMA resources, then use `mb query` when Metabase is already
+entity ids through PIMA resources, then use `pima metabase exec -- query` when Metabase is already
 authorized. Example: for "Find our average parcel weight from DW over the last
 few months", inspect `shipments` with `pima resource describe shipments
 --refresh`, resolve DW with `pima resource list locations --q DW --json`, then
-run an aggregate `mb query` over the shipment location/date/weight fields. Save
+run an aggregate `pima metabase exec -- query` over the shipment location/date/weight fields. Save
 or create a Metabase card only when the answer needs to be shareable with the
 team. Full workflow: `pima skill metabase`.
 

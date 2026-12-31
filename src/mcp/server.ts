@@ -1,5 +1,7 @@
 import {McpServer, ResourceTemplate} from '@modelcontextprotocol/sdk/server/mcp.js'
 import {z} from 'zod'
+import {metabaseConnection} from '../lib/metabase.js'
+import {MetabaseAccessError, metabaseOrigin, queryMetabaseCard} from '../lib/metabase-access.js'
 import {Client} from '../lib/client.js'
 import {
   listResource,
@@ -29,6 +31,7 @@ import {calendarResolve, normalizeCalendarParams} from '../lib/calendar.js'
 import {normalizeProductIds, sendTemplateTestEmail} from '../lib/templates.js'
 
 export interface McpOptions {
+  metabaseProfile?: string
   host?: string
   write?: boolean
 }
@@ -88,6 +91,49 @@ export function buildServer(opts: McpOptions = {}): McpServer {
   )
 
   // ---- Read tools ----
+  server.registerTool(
+    'pima_metabase_connection',
+    {
+      description: 'Check Metabase enrollment for this PIMA membership (reports:read). See skill://metabase for Access sign-in.',
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        return ok(await metabaseConnection(await client()))
+      } catch {
+        return fail(new Error('Could not check Metabase enrollment. Verify PIMA report access.'))
+      }
+    },
+  )
+
+  const profile = opts.metabaseProfile
+  if (profile) {
+    server.registerTool(
+      'pima_metabase_question',
+      {
+        description: 'Run a saved Metabase question using the separately authorized local mb profile and Cloudflare Access. Use a known question ID. No raw SQL.',
+        inputSchema: {
+          id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+          limit: z.number().int().min(1).max(100).default(20),
+        },
+      },
+      async ({id, limit}) => {
+        try {
+          const pima = await client()
+          if (pima.host !== 'https://pima.io') throw new Error('Only production Metabase is supported.')
+          const connection = await metabaseConnection(pima)
+          if (!connection.provisioned || connection.url !== metabaseOrigin) {
+            return fail(new Error('This membership has no active production Metabase enrollment.'))
+          }
+          return ok(await queryMetabaseCard(profile, id, limit))
+        } catch (error) {
+          if (error instanceof MetabaseAccessError) return fail(error)
+          return fail(new Error('Check PIMA reports access, the local Metabase profile and question permissions.'))
+        }
+      },
+    )
+  }
+
   server.registerTool(
     'pima_question_catalog',
     {

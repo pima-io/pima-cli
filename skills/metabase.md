@@ -2,7 +2,7 @@
 name: metabase
 description: Use the authorized Metabase CLI for ad-hoc PIMA data aggregation and shareable saved questions
 when_to_use: When a natural-language question needs aggregation that no optimized PIMA command answers cleanly, especially if the user wants a team-shareable query
-scopes: [reports:read]
+scopes: [reports:read, reports:write]
 related: [question-catalog, recipes, data-model, resources]
 ---
 
@@ -31,17 +31,24 @@ Metabase instead of paging raw resources. Examples:
 3. Resolve relevant entity ids through PIMA resources before querying, such as
    `pima resource list locations --q DW --json` for Dallas Warehouse.
 4. If the question requires aggregation over rows/columns that the CLI can
-   describe but not aggregate efficiently, use `mb query` with an ad-hoc native
+   describe but not aggregate efficiently, use `pima metabase exec -- query` with an ad-hoc native
    SQL or MBQL body.
 5. If the result needs to be shareable with the team, create or update a saved
    Metabase card instead of only running an ad-hoc query.
 
 ## Authenticate
 
-PIMA brokers the Metabase API key. The key is not printed.
+Check `pima_metabase_connection` for enrollment in the current membership.
+This requires reports:read. On production, sign in through Cloudflare Access
+using your organization's Google account. Renew only this session when it
+expires. For a new enrollment, PIMA creates a key with reports:write and
+passes it directly to the official Node mb CLI. Do not paste credentials
+into chat, command arguments or MCP settings.
 
 ```sh
-pima auth login --scopes reports:read
+cloudflared access login https://metabase.pima.io >/dev/null
+# Only for initial enrollment, with authorization to issue a personal key
+pima auth login --scopes reports:write
 pima metabase login
 ```
 
@@ -51,12 +58,15 @@ Metabase CLI against `https://metabase.pima.io` and normally prints the
 one:
 
 ```sh
-mb card list --profile pima-production
-mb query --profile pima-production --help
-mb card create --profile pima-production --help
+pima metabase exec -- card list --profile pima-production
+pima metabase exec -- query --profile pima-production --help
+pima metabase exec -- card create --profile pima-production --help
 ```
 
-If `mb` is not authorized yet, run `pima metabase login`. If the user explicitly
+With `pima mcp --metabase-profile pima-production`, call
+`pima_metabase_question` for a known question ID and up to 100 rows. Use
+the matching personal profile and verify membership and tenant first.
+Hosted PIMA MCP has no local credentials. If the user explicitly
 does not want Metabase, stay within PIMA CLI/API commands and explain any
 limitation.
 
@@ -65,11 +75,11 @@ limitation.
 For one-off answers, build a query body and dry-run it before execution:
 
 ```sh
-mb query --profile pima-production --file query.json --dry-run
-mb query --profile pima-production --file query.json --json
+pima metabase exec -- query --profile pima-production --file query.json --dry-run
+pima metabase exec -- query --profile pima-production --file query.json --json
 ```
 
-Use `mb query --print-schema` and `mb skills get mbql` when using MBQL. For
+Use `pima metabase exec -- query --print-schema` and `mb skills get mbql` when using MBQL. For
 native SQL, keep the result narrow: select only the needed aggregate columns and
 use explicit date/location filters.
 
@@ -92,8 +102,8 @@ Use a saved Metabase card when the user asks for a link, wants the result shared
 with the team, or the query is likely to be reused.
 
 ```sh
-mb card create --profile pima-production --help
-mb card query <card-id> --profile pima-production --export-format csv > results.csv
+pima metabase exec -- card create --profile pima-production --help
+pima metabase exec -- card query <card-id> --profile pima-production --export-format csv > results.csv
 ```
 
 Name saved questions clearly, include the source resources/fields in the

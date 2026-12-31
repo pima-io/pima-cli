@@ -65,12 +65,13 @@ Use PIMA to broker a personal Metabase API key and log the official Metabase CLI
 
 ```
 pima metabase login
-mb card query <id> --profile pima-production --export-format csv > results.csv
+pima metabase exec -- card query <id> --profile pima-production --export-format csv > results.csv
 ```
 
 On the production PIMA host, this uses `https://metabase.pima.io` and normally
-prints the `pima-production` profile. This only requires `reports:read` on the
-PIMA token.
+prints the `pima-production` profile. Enrollment requires `reports:write`. For
+Cloudflare Access, first run `cloudflared access login https://metabase.pima.io >/dev/null`
+in your own terminal. Repeat just that step to renew an expired session.
 
 If `mb` is missing, `pima metabase login` installs `@metabase/cli` globally with
 npm and retries the login. Pass `--skip-install` to fail instead.
@@ -79,7 +80,7 @@ For ad-hoc aggregation questions that no optimized PIMA command answers cleanly,
 such as average parcel weight by warehouse over a date range, use
 `pima skill metabase`. The workflow is: inspect `pima questions` and the live
 API manifest first, resolve relevant ids through PIMA resources, then run an
-ad-hoc `mb query`; create a saved Metabase card only when the result needs to be
+ad-hoc `pima metabase exec -- query`; create a saved Metabase card only when the result needs to be
 shareable with the team.
 
 ## Output modes

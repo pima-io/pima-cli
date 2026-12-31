@@ -25,7 +25,7 @@ FY2025"` is also supported.
 For ad-hoc aggregation questions that are not covered by an optimized
 `metrics`, `inventory`, or resource command, use the authorized Metabase CLI when
 available. Interrogate the PIMA API manifest and relevant resources/entities
-first, then run an ad-hoc `mb query`; create a saved Metabase card only when the
+first, then run an ad-hoc `pima metabase exec -- query`; create a saved Metabase card only when the
 answer needs to be shareable with the team. See `pima skill metabase`.
 
 ## Sales / Store Health
@@ -112,9 +112,9 @@ answer needs to be shareable with the team. See `pima skill metabase`.
 ## Ad-hoc Data Aggregation
 
 - "Find our average parcel weight from DW over the last few months."
-  First try `pima questions --match "parcel weight"` and inspect `pima resource describe shipments --refresh`; resolve DW with `pima resource list locations --q DW --json`. If no optimized command answers the aggregate and `mb` is authorized, run an ad-hoc `mb query` against shipments using `location_id`, `shipped_at`, and weight fields from the manifest/records. Save a Metabase card only if the user needs a team-shareable query.
+  First try `pima questions --match "parcel weight"` and inspect `pima resource describe shipments --refresh`; resolve DW with `pima resource list locations --q DW --json`. If no optimized command answers the aggregate and `mb` is authorized, run an ad-hoc `pima metabase exec -- query` against shipments using `location_id`, `shipped_at`, and weight fields from the manifest/records. Save a Metabase card only if the user needs a team-shareable query.
 - "Build a shareable report for average shipment weight by warehouse."
-  Use `pima skill metabase`, verify shipment fields through the manifest, then create a saved Metabase card with `mb card create` after the user approves the shareable artifact.
+  Use `pima skill metabase`, verify shipment fields through the manifest, then create a saved Metabase card with `pima metabase exec -- card create` after the user approves the shareable artifact.
 
 ## Audit / Collaboration
 

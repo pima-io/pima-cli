@@ -1,10 +1,11 @@
+import {metabaseAccessSession} from '../../lib/metabase-access.js'
 import {Flags} from '@oclif/core'
 import {BaseCommand} from '../../lib/base.js'
 import {loginMetabaseCli, requestMetabaseCliKey} from '../../lib/metabase.js'
 
 export default class MetabaseLogin extends BaseCommand {
   static description =
-    'Provision Metabase access for the current PIMA user and authenticate the official `mb` CLI. Requires PIMA scope: reports:read.'
+    'Provision Metabase access for the current PIMA user and authenticate the official `mb` CLI. Requires PIMA scope: reports:write.'
 
   static examples = [
     '<%= config.bin %> metabase login',
@@ -32,9 +33,12 @@ export default class MetabaseLogin extends BaseCommand {
 
     try {
       const client = await this.client(flags.host)
+      const production = client.host === 'https://pima.io'
+      const accessToken = production ? await metabaseAccessSession() : undefined
       const result = await requestMetabaseCliKey(client)
       const metabase = result.key
       await loginMetabaseCli(metabase, {
+        accessToken,
         profile: flags.profile,
         command: flags['mb-command'],
         disableKeyring: !flags.keyring,
@@ -60,9 +64,10 @@ export default class MetabaseLogin extends BaseCommand {
         this.log(`Logged in to Metabase ${metabase.url}`)
         this.log(`  Profile: ${profile}`)
         if (metabase.key_name) this.log(`  Key:     ${metabase.key_name}`)
+        const mb = production ? 'pima metabase exec --' : 'mb'
         this.log('\nTry:')
-        this.log(`  mb card list --profile ${profile}`)
-        this.log(`  mb card query <id> --profile ${profile} --export-format csv > results.csv`)
+        this.log(`  ${mb} card list --profile ${profile}`)
+        this.log(`  ${mb} card query <id> --profile ${profile} --export-format csv > results.csv`)
       }
     } catch (error) {
       this.fail(error)

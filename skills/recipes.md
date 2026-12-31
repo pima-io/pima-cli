@@ -391,26 +391,27 @@ pima report get inventory_on_hand_report --json
 ## Use Metabase for ad-hoc data aggregation
 
 ```sh
-# 1. Authenticate to PIMA with reports read scope.
-pima auth login --scopes reports:read
+# 1. Sign into Access and authorize key creation for initial enrollment.
+cloudflared access login https://metabase.pima.io >/dev/null
+pima auth login --scopes reports:write
 
 # 2. Let PIMA create a personal Metabase API key and log in the official mb CLI.
 # If mb is missing, this installs @metabase/cli globally and retries.
 pima metabase login
 
 # 3. Discover saved questions and export a result set using the production profile.
-mb card list --profile pima-production
-mb card query 60 --profile pima-production --export-format csv > pima-locations.csv
+pima metabase exec -- card list --profile pima-production
+pima metabase exec -- card query 60 --profile pima-production --export-format csv > pima-locations.csv
 ```
 
 Use this when an agent needs to act through Metabase itself, such as
 downloading CSVs from saved DataClip-imported questions, running ad-hoc
-aggregate queries, or creating new Metabase questions. Only `reports:read` is
-required on the PIMA token. PIMA brokers the Metabase API key server-side and
+aggregate queries, or creating new Metabase questions. Enrollment requires `reports:write`
+on the PIMA token. PIMA brokers the Metabase API key server-side and
 pipes it into `mb auth login`; the key is never printed. Pass
 `pima metabase login --skip-install` in locked-down environments where global
-npm installs are not allowed, or `--profile pima-staging` when explicitly
-targeting staging instead of production `https://metabase.pima.io`.
+npm installs are not allowed, and select the PIMA host explicitly when
+targeting staging. A profile name alone does not select a host.
 
 For questions like "Find our average parcel weight from DW over the last few
 months":
@@ -425,8 +426,8 @@ months":
    an ad-hoc Metabase query:
 
 ```sh
-mb query --profile pima-production --file query.json --dry-run
-mb query --profile pima-production --file query.json --json
+pima metabase exec -- query --profile pima-production --file query.json --dry-run
+pima metabase exec -- query --profile pima-production --file query.json --json
 ```
 
 Use `shipments.location_id` for ship-from location and `shipments.shipped_at`
@@ -438,7 +439,7 @@ If the result needs to be shareable with the team, create a saved Metabase card
 instead of only running the ad-hoc query:
 
 ```sh
-mb card create --profile pima-production --help
+pima metabase exec -- card create --profile pima-production --help
 ```
 
 Do not create/update saved cards unless the user asks for a link/shareable

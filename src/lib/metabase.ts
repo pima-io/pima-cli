@@ -1,4 +1,5 @@
 import {spawn} from 'node:child_process'
+import {mbEnvironment, metabaseOrigin} from './metabase-access.js'
 import type {Client} from './client.js'
 
 export interface MetabaseCliKey {
@@ -18,7 +19,22 @@ export interface MetabaseCliKeyResponse {
   }
 }
 
+export interface MetabaseConnection {
+  provisioned: boolean
+  url?: string
+  profile?: string
+}
+
+export async function metabaseConnection(client: Client): Promise<MetabaseConnection> {
+  const result = await client.get<MetabaseConnection>('/api_metabase_connections.json')
+  // Explicit allowlist for MCP output.
+  return result.provisioned === true
+    ? {provisioned: true, url: result.url, profile: result.profile}
+    : {provisioned: false}
+}
+
 export interface MbLoginOptions {
+  accessToken?: string
   profile?: string
   disableKeyring?: boolean
   command?: string
@@ -38,12 +54,16 @@ export async function requestMetabaseCliKey(client: Client): Promise<{key: Metab
 }
 
 export async function loginMetabaseCli(key: MetabaseCliKey, opts: MbLoginOptions = {}): Promise<void> {
+  if (opts.accessToken && new URL(key.url).origin !== metabaseOrigin) {
+    throw new Error('PIMA returned a different Metabase origin. Refusing to send the Access session.')
+  }
   const profile = opts.profile ?? key.profile
   const command = opts.command ?? 'mb'
   const runner = opts.runner ?? runMbAuthLogin
   const installer = opts.installer ?? installMetabaseCli
   const authOpts = {
     command,
+    ...(opts.accessToken ? {accessToken: opts.accessToken} : {}),
     profile,
     url: key.url,
     apiKey: key.api_key,
@@ -62,6 +82,7 @@ export async function loginMetabaseCli(key: MetabaseCliKey, opts: MbLoginOptions
 }
 
 interface RunMbAuthLoginOptions {
+  accessToken?: string
   command: string
   profile: string
   url: string
@@ -86,16 +107,13 @@ export function runMbAuthLogin(opts: RunMbAuthLoginOptions): Promise<void> {
 
     const child = spawn(opts.command, ['auth', 'login', '--profile', opts.profile, '--url', opts.url], {
       env: {
-        ...process.env,
-        ...(opts.disableKeyring ? {METABASE_CLI_DISABLE_KEYRING: '1'} : {}),
+        ...mbEnvironment(opts.accessToken, new URL(opts.url).origin === metabaseOrigin),
+        ...(opts.disableKeyring ? {METABASE_CLI_DISABLE_KEYRING: '1', MB_CLI_DISABLE_KEYRING: '1'} : {}),
       },
-      stdio: ['pipe', 'inherit', 'pipe'],
+      stdio: ['pipe', 'ignore', 'ignore'],
     })
 
-    let stderr = ''
-    child.stderr?.on('data', (chunk) => {
-      stderr += chunk.toString()
-    })
+    child.stdin?.on('error', () => finish(new Error('Unable to send the key to mb.')))
     child.on('error', (error) => {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         finish(new MetabaseCliMissingError())
@@ -105,7 +123,7 @@ export function runMbAuthLogin(opts: RunMbAuthLoginOptions): Promise<void> {
     })
     child.on('close', (code) => {
       if (code === 0) finish()
-      else finish(new Error(`Metabase CLI auth failed.${stderr ? ` ${stderr.trim()}` : ''}`))
+      else finish(new Error('Metabase CLI auth failed. Check Cloudflare Access and the mb profile.'))
     })
 
     child.stdin?.end(opts.apiKey)
